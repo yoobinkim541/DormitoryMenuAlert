@@ -3,6 +3,7 @@
 // 이 브라우저 웹 푸시. 엔드포인트는 이 기기에만 두고, 허브가 죽어도 화면은 토스트만 띄운다.
 // Android 앱(window.SsalTechNative)은 자체 알림을 쓰므로 이 흐름을 타지 않는다.
 import { useCallback, useEffect, useState } from "react";
+import { kstToday } from "@/lib/menu";
 import { track } from "@/lib/track";
 import { bridge } from "./native";
 import type { Alarm } from "./store";
@@ -113,6 +114,26 @@ export async function syncPushAlarms(alarms: readonly Alarm[], toast?: (m: strin
   }
 }
 
+const REPORT_KEY = "ssaltech_alarm_rep";
+let reported: readonly Alarm[] | null = null;
+
+/**
+ * 허브에 알림 상태를 하루 한 번(바뀌면 바로) 알린다: 켜진 규칙 수 n과 받을 길 ch.
+ * 허브는 이걸로 "알림 받는 사람"과 알림 여부별 리텐션을 센다. 인자가 없으면 마지막 규칙으로 다시 본다.
+ */
+export async function reportAlarms(alarms?: readonly Alarm[]): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (alarms) reported = alarms;
+  if (!reported) return;
+  const n = reported.filter((a) => a.on).length;
+  const b = bridge();
+  const ch = b ? (b.permission() === "granted" ? "android" : "android_off") : n && (await detectPhase()) === "subscribed" ? "webpush" : "none";
+  const key = `${kstToday()}|${n}|${ch}`;
+  if (localStorage.getItem(REPORT_KEY) === key) return;
+  localStorage.setItem(REPORT_KEY, key);
+  track("alarm_state", { n, ch });
+}
+
 async function readyRegistration(): Promise<ServiceWorkerRegistration> {
   const { promise, resolve, reject } = Promise.withResolvers<ServiceWorkerRegistration>();
   const t = setTimeout(() => reject(new Error("ready")), 8000);
@@ -153,6 +174,7 @@ export async function subscribePush(alarms: readonly Alarm[]): Promise<void> {
   if (!posted.ok) throw new Error("hub");
   saveStored(sub.endpoint);
   track("push_subscribe", { platform: pushPlatform() });
+  void reportAlarms();
 }
 
 export async function unsubscribePush(): Promise<void> {
@@ -169,6 +191,7 @@ export async function unsubscribePush(): Promise<void> {
   await sub?.unsubscribe();
   clearStored();
   track("push_unsubscribe", { platform: pushPlatform() });
+  void reportAlarms();
 }
 
 export async function testPush(): Promise<void> {

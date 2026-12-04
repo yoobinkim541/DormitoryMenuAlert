@@ -13,7 +13,7 @@ import { useInstall } from "../install";
 import { Mascot, Svg } from "../kit";
 import { APK_URL, pushAlarms } from "../native";
 import { hideSsrHome } from "../ssr";
-import { syncPushAlarms } from "../webpush";
+import { reportAlarms, syncPushAlarms } from "../webpush";
 import { deliveredAlarms, loadState, saveState, type Alarm, type AppState } from "../store";
 import { AlarmPage } from "./AlarmPage";
 import { AllergyPage } from "./AllergyPage";
@@ -147,6 +147,7 @@ export function DesktopApp() {
     const list = JSON.parse(delivered) as Alarm[];
     pushAlarms(list);
     void syncPushAlarms(list, toast);
+    void reportAlarms(list);
   }, [delivered, toast]);
   const installApp = async () => {
     const r = await pwa.install();

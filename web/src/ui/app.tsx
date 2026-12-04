@@ -26,9 +26,9 @@ import { isDorm, isMeal, isYmd, kstToday, type Dorm, type Meal, type Ymd } from 
 import { FAB_BELL, ICON_DEFS, TAB_ICON } from "./icons";
 import { useInstall, type InstallState } from "./install";
 import { haptic, motion, prefersReducedMotion, SCREEN_IN, SCREEN_OUT, type MotionType } from "./motion";
-import { pushAlarms, useUpdateNudge } from "./native";
+import { NATIVE_EVENT, pushAlarms, useUpdateNudge } from "./native";
 import { hideSsrHome } from "./ssr";
-import { syncPushAlarms } from "./webpush";
+import { reportAlarms, syncPushAlarms } from "./webpush";
 import { deliveredAlarms, loadState, saveState, type Alarm, type AppState } from "./store";
 import { Svg } from "./kit";
 import { useTheme } from "./theme";
@@ -389,7 +389,15 @@ export function MobileApp() {
     const list = JSON.parse(delivered) as Alarm[];
     pushAlarms(list);
     void syncPushAlarms(list, toast);
+    void reportAlarms(list);
   }, [delivered, toast]);
+
+  // Android 앱 알림 권한이 바뀌면(온보딩 끝에 묻는 창 등) 받을 길이 달라져 다시 알린다.
+  useEffect(() => {
+    const again = () => void reportAlarms();
+    window.addEventListener(NATIVE_EVENT, again);
+    return () => window.removeEventListener(NATIVE_EVENT, again);
+  }, []);
 
   // ---------- sheet ----------
 
@@ -478,6 +486,7 @@ export function MobileApp() {
     replaceState(null);
     pushAlarms([]);
     void syncPushAlarms([], toast);
+    void reportAlarms([]);
     stack.current = [];
     scrollPos.current.clear();
     setObLive(EMPTY_OB);
