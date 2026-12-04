@@ -6,6 +6,7 @@ import { Ico, Mascot } from "../kit";
 import { ShareButton, toShareMeal } from "../share";
 import { APK_URL } from "../native";
 import { DORM_ICON } from "../sheets";
+import { CampusSection } from "../campus";
 import { favorites, hits, useDay, useWeeks } from "../store";
 import { MEAL_ICO, Search, dayLabel, dur, fixedDishes, restOf, spanOf, st, useDesk } from "./shared";
 
@@ -20,13 +21,17 @@ function countdown(date: Ymd, meal: Meal, today: Ymd, now: number): string {
 }
 
 export function HomePage() {
+  const { s } = useDesk();
+  const away = s.resident === false;
   return (
     <>
       <Hello />
       <div className="st" style={st(2)}>
         <Search big />
       </div>
+      {away && <CampusSection className="st" style={st(3)} />}
       <TodayMeals />
+      {!away && <CampusSection className="st" style={st(4)} />}
       <div className="duo">
         <Compare />
         <div className="stack">

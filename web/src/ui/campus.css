@@ -1,0 +1,51 @@
+/* 학교 식당 목록·메뉴판 (ui/campus.tsx). 휴대폰(.wlm)과 데스크톱(.wld)이 같이 쓰고, 넓은 화면 배치만 .wld 에 따로 건다. */
+
+:is(.wlm, .wld) .cps-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 4px; text-align: left; border-radius: 16px; }
+:is(.wlm, .wld) .cps-ic { width: 46px; height: 46px; border-radius: 14px; background: var(--soft, #f4f5f8); display: grid; place-items: center; flex: none; }
+:is(.wlm, .wld) :is(.cps-row, .cps-ph) p { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 650; line-height: 1.35; }
+:is(.wlm, .wld) :is(.cps-row, .cps-ph) p small { display: block; font-size: 12.5px; color: var(--ink3); font-weight: 550; }
+:is(.wlm, .wld) .cps-st { flex: none; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+:is(.wlm, .wld) .cps-st.open { color: #0e8a50; background: #e3f6ec; }
+:is(.wlm, .wld) .cps-st.later { color: #a36100; background: #fff2db; }
+:is(.wlm, .wld) .cps-st.closed { color: var(--ink3); background: var(--soft, #f1f2f5); }
+
+:is(.wlm, .wld) .cps-place { padding: 18px 0 14px; border-top: 1px solid var(--line); scroll-margin-top: 8px; }
+:is(.wlm, .wld) .cps-place:first-child { border-top: 0; }
+:is(.wlm, .wld) .cps-ph { display: flex; align-items: center; gap: 12px; }
+:is(.wlm, .wld) .cps-hours { margin: 10px 0 4px; font-size: 13.5px; color: var(--ink2); font-weight: 600; }
+:is(.wlm, .wld) .cps-brand { border-radius: 14px; background: var(--soft, #f6f7fa); margin-top: 8px; }
+:is(.wlm, .wld) .cps-brand summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 700; }
+:is(.wlm, .wld) .cps-brand summary::-webkit-details-marker { display: none; }
+:is(.wlm, .wld) .cps-brand summary small { flex: 1; font-size: 12.5px; color: var(--ink3); font-weight: 550; }
+:is(.wlm, .wld) .cps-brand summary svg { width: 18px; height: 18px; color: var(--ink3); transform: rotate(90deg); transition: transform .2s; }
+:is(.wlm, .wld) .cps-brand[open] summary svg { transform: rotate(-90deg); }
+:is(.wlm, .wld) .cps-brand ul { list-style: none; padding: 0 14px 10px; }
+:is(.wlm, .wld) .cps-brand li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; border-top: 1px solid var(--line); }
+:is(.wlm, .wld) .cps-brand li b { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+:is(.wlm, .wld) .cps-img { display: block; margin-top: 8px; }
+:is(.wlm, .wld) .cps-img img { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--soft, #f4f5f8); }
+:is(.wlm, .wld) .cps-info { list-style: none; margin-top: 6px; font-size: 14px; line-height: 1.5; }
+:is(.wlm, .wld) .cps-info li { padding: 4px 0; }
+:is(.wlm, .wld) .cps-note { margin-top: 8px; font-size: 12.5px; color: var(--ink3); font-weight: 550; line-height: 1.5; }
+:is(.wlm, .wld) :is(.cps-note, .cps-info) a { color: inherit; text-decoration: underline; }
+
+/* 휴대폰 홈 카드 */
+.wlm .cps-card .ch { align-items: center; }
+.wlm .cps-card .sub { padding: 0 4px 6px; font-size: 12.5px; color: var(--ink3); font-weight: 550; }
+.wlm .cps-card { padding-bottom: 10px; }
+
+/* 데스크톱 오늘 탭 */
+.wld .cps-sec { margin-top: 28px; }
+.wld .cps-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.wld .cps-grid .cps-row { padding: 14px; background: #fff; box-shadow: var(--sh); flex-wrap: wrap; transition: transform .35s var(--spring), box-shadow .2s; }
+.wld .cps-grid .cps-row:hover { transform: translateY(-3px); }
+.wld .cps-grid .cps-row.on { box-shadow: 0 0 0 2.5px var(--tomato), var(--sh); }
+.wld .cps-open { margin-top: 14px; padding: 4px 22px 10px; border-radius: 24px; background: #fff; box-shadow: var(--sh); }
+.wld .cps-open .cps-place { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
+.wld .cps-open .cps-place > :not(.cps-brand) { grid-column: 1 / -1; }
+.wld .cps-open .cps-img img { max-width: 800px; }
+.wld .cps-res { margin-top: 14px; }
+
+html[data-theme="dark"] :is(.wlm, .wld) .cps-st.open { color: #5fd39a; background: #173326; }
+html[data-theme="dark"] :is(.wlm, .wld) .cps-st.later { color: #f5b54a; background: #33280f; }
+html[data-theme="dark"] .wld :is(.cps-grid .cps-row, .cps-open) { background: var(--card); }

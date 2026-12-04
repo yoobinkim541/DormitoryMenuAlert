@@ -29,6 +29,7 @@ import { haptic, motion, prefersReducedMotion, SCREEN_IN, SCREEN_OUT, type Motio
 import { NATIVE_EVENT, pushAlarms, useUpdateNudge } from "./native";
 import { hideSsrHome } from "./ssr";
 import { reportAlarms, syncPushAlarms } from "./webpush";
+import { reportWho } from "@/lib/track";
 import { deliveredAlarms, loadState, saveState, type Alarm, type AppState } from "./store";
 import { Svg } from "./kit";
 import { RateSheet } from "./sheets";
@@ -46,7 +47,8 @@ export type Screen = Tab | "onb";
 
 export interface Onboarding {
   step: number;
-  dorm: Dorm | null;
+  /** 고른 생활관 식당, "campus" 는 '생활관에 안 살아요' */
+  dorm: Dorm | "campus" | null;
   al: number[];
   /** 추천 알림(전날 21:00 내일 아침, 11:00 점심) 켜기 */
   preset: boolean;
@@ -394,6 +396,12 @@ export function MobileApp() {
     void syncPushAlarms(list, toast);
     void reportAlarms(list);
   }, [delivered, toast]);
+
+  // 생활관생인지 하루 한 번 허브에 알린다 (온보딩 전에는 모른다).
+  const resident = S ? S.resident !== false : null;
+  useEffect(() => {
+    if (resident !== null) reportWho(resident);
+  }, [resident]);
 
   // Android 앱 알림 권한이 바뀌면(온보딩 끝에 묻는 창 등) 받을 길이 달라져 다시 알린다.
   useEffect(() => {

@@ -11,6 +11,7 @@ import { dishes, hits, refreshWeeks, useWeeks } from "../store";
 import { AlTile, BanBlock, CrRow, HitBox, Hdr, Ico, Icon, IgBlock, Mascot, RateBlock, Roll, st, type Banner } from "../kit";
 import { AppSheet, DORM_ICON, DataSheet, DormSheet, HoursSheet, InboxSheet, ReportSheet, SearchSheet, nearMondays, useNotices } from "../sheets";
 import { ShareSheet, toShareMeal } from "../share";
+import { NowCard } from "../campus";
 
 const startMin = (range: string) => {
   const [h, m] = range.slice(0, 5).split(":").map(Number);
@@ -190,6 +191,7 @@ export function HomeView() {
           </div>
           <Roll items={roll} />
         </header>
+        {s.resident === false && <NowCard />}
         <button className="prow press" onClick={() => sheet(<DormSheet />)}>
           <span className="av">
             <Ico k={DORM_ICON[s.dorm]} size={30} />
@@ -207,6 +209,7 @@ export function HomeView() {
             <span>{notices[0][0]}</span>
           </button>
         )}
+        {s.resident !== false && <NowCard />}
         <div className="qg">
           <div className="ql">
             <button className="qb press st" style={st(4)} onClick={() => openMenu(today)}>

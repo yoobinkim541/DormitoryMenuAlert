@@ -14,6 +14,7 @@ import { Mascot, Svg } from "../kit";
 import { APK_URL, pushAlarms } from "../native";
 import { hideSsrHome } from "../ssr";
 import { reportAlarms, syncPushAlarms } from "../webpush";
+import { reportWho } from "@/lib/track";
 import { deliveredAlarms, loadState, saveState, type Alarm, type AppState } from "../store";
 import { AlarmPage } from "./AlarmPage";
 import { AllergyPage } from "./AllergyPage";
@@ -149,6 +150,11 @@ export function DesktopApp() {
     void syncPushAlarms(list, toast);
     void reportAlarms(list);
   }, [delivered, toast]);
+  // 생활관생인지 하루 한 번 허브에 알린다. 아무것도 고르지 않은 기본 상태는 모르는 사람이라 보내지 않는다.
+  const resident = s === DEFAULT_STATE ? null : s.resident !== false;
+  useEffect(() => {
+    if (resident !== null) reportWho(resident);
+  }, [resident]);
   const installApp = async () => {
     const r = await pwa.install();
     if (r === "manual") toast(pwa.ios ? "Safari 공유 → 홈 화면에 추가를 눌러 주세요" : "브라우저 메뉴에서 앱 설치를 눌러 주세요");

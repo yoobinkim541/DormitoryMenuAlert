@@ -96,6 +96,22 @@ export function MyPage() {
             </button>
           ))}
         </div>
+        <div className="cps-res">
+          <Seg
+            label="생활관 거주"
+            value={s.resident === false ? "campus" : "dorm"}
+            onChange={(v: string) =>
+              update((x) => {
+                if (v === "campus") x.resident = false;
+                else delete x.resident;
+              })
+            }
+            items={[
+              ["dorm", "생활관에 살아요"],
+              ["campus", "생활관에 안 살아요 · 학교 식당 먼저"],
+            ]}
+          />
+        </div>
       </section>
 
       <div className="stats st" style={st(2)}>

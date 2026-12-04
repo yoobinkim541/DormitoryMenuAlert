@@ -317,6 +317,30 @@ export function DormSheet() {
             </span>
           </button>
         ))}
+        <button
+          className={`sch press${s.resident === false ? " on" : ""}`}
+          onClick={() => {
+            haptic("select");
+            const away = s.resident !== false;
+            update((x) => {
+              if (away) x.resident = false;
+              else delete x.resident;
+            });
+            closeSheet();
+            toast(away ? "홈에서 학교 식당을 먼저 보여 드릴게요" : "생활관 식당을 먼저 보여 드릴게요");
+          }}
+        >
+          <span className="sq">
+            <Ico k="school" size={30} />
+          </span>
+          <p>
+            생활관에 안 살아요
+            <small>홈에서 지금 열린 학교 식당을 먼저 보여 줘요</small>
+          </p>
+          <span className="ck">
+            <Icon k="check" />
+          </span>
+        </button>
       </div>
     </>
   );

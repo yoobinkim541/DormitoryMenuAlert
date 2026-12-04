@@ -127,6 +127,8 @@ export interface AppState {
   rateAlarm?: RateAlarm;
   /** 화면 테마. 없으면 기기 설정을 따른다. layout.tsx 의 THEME_SCRIPT 가 첫 화면 전에 이 값을 읽는다. */
   theme?: "light" | "dark";
+  /** 생활관에 사는지. false 면 홈이 '지금 열린 식당'(학교 식당)을 먼저 보여 준다. 없으면 생활관생. */
+  resident?: boolean;
 }
 
 const KEY = "ssaltech_v1";

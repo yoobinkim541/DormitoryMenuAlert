@@ -79,8 +79,10 @@ const HOLIDAYS: Partial<Record<Ymd, true>> = {
   "2027-08-16": true, "2027-09-14": true, "2027-09-15": true, "2027-09-16": true, "2027-10-04": true, "2027-10-11": true, "2027-12-27": true,
 };
 export const isVacation = (d: Ymd) => VACATIONS.some(([a, b]) => d >= a && d <= b);
+/** 평일 공휴일인지 (주말은 따로 본다) */
+export const isHoliday = (d: Ymd) => !!HOLIDAYS[d];
 /** 그날 쓰는 시간표 */
-export const dayKind = (d: Ymd): DayKind => (isWeekend(d) || HOLIDAYS[d] ? "weekend" : isVacation(d) ? "vacation" : "weekday");
+export const dayKind = (d: Ymd): DayKind => (isWeekend(d) || isHoliday(d) ? "weekend" : isVacation(d) ? "vacation" : "weekday");
 /** 평일·주말로만 나뉘는 알림 규칙의 시간표: 평일은 오늘이 방학이면 방학 평일. */
 export const ruleKind = (day: "weekday" | "weekend", today = kstToday()): DayKind => (day === "weekend" ? "weekend" : isVacation(today) ? "vacation" : "weekday");
 

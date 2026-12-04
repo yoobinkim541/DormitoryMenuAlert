@@ -41,11 +41,15 @@ export function OnboardingView() {
     shake(e.currentTarget);
     toast("위에서 먼저 골라 주세요");
   };
-  const dorm = DORMS.find((d) => d.id === ob.dorm) ?? DORMS[0];
+  const campus = ob.dorm === "campus";
+  // 생활관에 안 사는 사람도 생활관 식단은 볼 수 있어 내 식당 값은 남긴다(전에 고른 것, 없으면 첫 식당).
+  const dorm = DORMS.find((d) => d.id === (campus ? S?.dorm : ob.dorm)) ?? DORMS[0];
   const wantsAlarm = ob.preset || !!S?.alarms.some((a) => a.on);
   const finish = (e: MouseEvent) => {
     const base: AppState = S ? structuredClone(S) : { dorm: dorm.id, allergy: [], rates: {}, alarms: [] };
     const next: AppState = { ...base, dorm: dorm.id, allergy: [...ob.al].sort((a, b) => a - b) };
+    if (campus) next.resident = false;
+    else delete next.resident;
     if (ob.preset && !next.alarms.length) next.alarms = PRESETS.slice(0, 2).map((p) => ({ ...p, id: newId(), dorm: dorm.id, on: true }));
     replaceState(next);
     setDormSel(null);
@@ -85,9 +89,9 @@ export function OnboardingView() {
             </div>
             <h2>준비됐어요</h2>
             <p className="d">
-              {dorm.label} 식단으로 볼게요
+              {campus ? "지금 열린 학교 식당을 먼저 보여 드릴게요" : `${dorm.label} 식단으로 볼게요`}
               <br />
-              {ios ? "아이폰은 홈 화면에 추가하면 알림이 와요" : "오늘 메뉴부터 보여 드려요"}
+              {ios ? "아이폰은 홈 화면에 추가하면 알림이 와요" : campus ? "생활관 식단도 언제든 볼 수 있어요" : "오늘 메뉴부터 보여 드려요"}
             </p>
             {note && <p className="d obn">{note}</p>}
             {ios && <IosGuide toast={toast} />}
@@ -111,7 +115,7 @@ export function OnboardingView() {
       <>
         <h2 className="st">어느 식당에서 먹나요?</h2>
         <p className="d st" style={st(1)}>
-          서울과학기술대학교 생활관 식당이에요. 나중에 MY에서 바꿀 수 있어요.
+          생활관에 살면 생활관 식당을 골라 주세요. 나중에 MY에서 바꿀 수 있어요.
         </p>
         <div className="orgs">
           {DORMS.map((d, i) => (
@@ -135,6 +139,24 @@ export function OnboardingView() {
               </span>
             </button>
           ))}
+          <button
+            className={`org press st${campus ? " on" : ""}`}
+            style={st(DORMS.length + 2)}
+            onClick={() => {
+              if (campus) return;
+              haptic("select");
+              set({ dorm: "campus", preset: false });
+            }}
+          >
+            <Ico k="school" size={44} />
+            <p>
+              생활관에 안 살아요
+              <small>ST:Table · ST:Dining · 테크노파크 식당</small>
+            </p>
+            <span className="ck">
+              <Icon k="check" />
+            </span>
+          </button>
         </div>
       </>
     );
