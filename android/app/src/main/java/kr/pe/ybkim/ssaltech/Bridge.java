@@ -202,6 +202,12 @@ final class Bridge {
         return true;
     }
 
+    /** 웹이 별점 알림 규칙(kind "rate")을 넘겨도 되는지 알아보는 표시. 1.2.7 부터. */
+    @JavascriptInterface
+    public boolean rateAlarms() {
+        return true;
+    }
+
     /** 웹 테마 "light" | "dark". 시스템 바 색을 맞춘다(web/src/ui/theme.ts). */
     @JavascriptInterface
     public void setTheme(String mode) {

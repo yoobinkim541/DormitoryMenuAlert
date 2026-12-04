@@ -1,12 +1,12 @@
 {
-  "versionCode": 10,
-  "versionName": "1.2.6",
+  "versionCode": 11,
+  "versionName": "1.2.7",
   "url": "https://dorm.ybkim.pe.kr/download/android?src=update",
-  "sha256": "13cf590f15dcb3e558ce9f42177f88f815e797c8d4e0363173261d8d47fbd4e1",
-  "size": 136844,
+  "sha256": "66f51408f5e24ebc8b2f9e926b2ad0a065c16d7ea6508a422ddd99ba51f0f9f6",
+  "size": 136928,
   "notes": [
-    "알림이 늦게 울려도 이미 끝난 밥의 메뉴는 띄우지 않아요. 지난 점심 메뉴가 저녁에 오던 문제를 고쳤어요.",
-    "시험 알림은 밥 시간이 지나도 그대로 보여 줘요."
+    "밥 먹고 나면 \"어땠어요?\" 별점 알림을 받을 수 있어요. 알림 탭에서 켜요.",
+    "방학 식당 시간에 맞춰 마감 알림과 다음 밥이 넘어가요."
   ],
-  "published": "2026-12-02"
+  "published": "2026-12-04"
 }

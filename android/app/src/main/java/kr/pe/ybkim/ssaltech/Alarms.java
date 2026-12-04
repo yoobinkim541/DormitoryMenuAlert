@@ -174,6 +174,7 @@ final class Alarms {
      * 규칙 하나를 지금 울린다: (오늘+offset)의 그 메뉴를 받아 알림으로 띄우고 알림함에 남긴다.
      * 네트워크 스레드에서 부른다. 받기에 실패해도 알림은 띄운다(눌러서 앱에서 확인).
      * 즐겨찾기 규칙(kind "fav")은 그날 즐겨찾기 메뉴가 있다고 서버가 답할 때만 띄운다.
+     * 별점 규칙(kind "rate")은 밥이 끝난 뒤 "어땠어요?"를 띄우고, 누르면 별점 창(&rate=1)이 열린다.
      * 늦게 울려 그 밥이 이미 끝났으면 서버가 skip 을 준다. test(시험 알림)면 끝난 밥도 띄운다.
      */
     static void fire(Context c, JSONObject a, boolean test) {
@@ -181,11 +182,13 @@ final class Alarms {
         String dorm = a.optString("dorm", "kb");
         String meal = a.optString("meal", "breakfast");
         boolean fav = "fav".equals(a.optString("kind"));
+        boolean rate = "rate".equals(a.optString("kind"));
         JSONArray favs = a.optJSONArray("favs");
         if (fav && (favs == null || favs.length() == 0)) return;
         String title = date.getMonthValue() + "/" + date.getDayOfMonth() + " " + mealName(meal);
         String body = "메뉴를 불러오지 못했어요. 눌러서 확인해 보세요.";
-        boolean show = !fav;
+        // 즐겨찾기·별점은 서버가 내용을 줄 때만 띄운다(받기에 실패하면 조용히 넘긴다).
+        boolean show = !fav && !rate;
         HttpURLConnection conn = null;
         try {
             StringBuilder q = new StringBuilder("dorm=").append(enc(dorm)).append("&date=").append(date);
@@ -195,7 +198,8 @@ final class Alarms {
                 q.append("&meal=").append(enc(meal));
                 // 마감 알림: 서버가 "점심 입장 마감 30분 전" 제목을 만들고, 그날 그 밥이 없으면 skip 을 준다.
                 int before = a.optInt("before", 0);
-                if (before > 0) q.append("&before=").append(before);
+                if (rate) q.append("&kind=rate");
+                else if (before > 0) q.append("&before=").append(before);
             }
             if (test) q.append("&test=1");
             conn = (HttpURLConnection) new URL(BuildConfig.BASE_URL + "/api/notify?" + q).openConnection();
@@ -220,7 +224,7 @@ final class Alarms {
             Log.i(TAG, (fav ? "fav alarm: no favorite on " : "alarm skipped: no meal on ") + date);
             return;
         }
-        String path = "/?dorm=" + enc(dorm) + "&date=" + date + "&meal=" + enc(meal) + "&utm_source=push&utm_medium=notification";
+        String path = "/?dorm=" + enc(dorm) + "&date=" + date + "&meal=" + enc(meal) + (rate ? "&rate=1" : "") + "&utm_source=push&utm_medium=notification";
         notify(c, a.optString("id", "test"), title, body, path, date.toString());
         remember(c, title, body);
     }

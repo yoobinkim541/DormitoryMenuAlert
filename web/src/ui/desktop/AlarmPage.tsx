@@ -9,6 +9,7 @@ import { APK_URL } from "../native";
 import { DORM_ICON } from "../sheets";
 import { WebPushCard } from "../WebPushCard";
 import { FavAlarmCard } from "../FavAlarmCard";
+import { RateAlarmCard } from "../RateAlarmCard";
 import { BEFORE_CHOICES, BEFORE_MAX, alarmTimeOn, closeAlarmTime, deliveredAlarms, type Alarm, type Repeat } from "../store";
 import { PRESETS, clampBefore, closeTimesText, newId, nextFire, ruleText, ruleWhen, sameKind } from "../views/AlarmView";
 import { Seg, dayLabel, st, useDesk } from "./shared";
@@ -67,6 +68,7 @@ export function AlarmPage() {
         <WebPushCard alarms={deliveredAlarms(s)} toast={toast} variant="desktop" />
       </div>
       <FavAlarmCard s={s} update={update} toast={toast} variant="desktop" />
+      <RateAlarmCard s={s} update={update} toast={toast} variant="desktop" />
       <div className="duo">
         <Rules />
         <NewRule />

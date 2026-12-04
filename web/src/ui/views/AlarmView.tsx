@@ -3,7 +3,7 @@
 // 알림 탭 (가운데 버튼): C 버전 `dorm-menu alarm add 날 아침|점심|저녁 HH:MM 학사` 규칙을 화면으로 만든 것.
 // Android 앱 안에서는 규칙이 바뀔 때마다 앱에 넘겨 AlarmManager로 예약한다(app.tsx). 웹은 이 브라우저 알림으로 보낸다.
 import { useState } from "react";
-import { DORMS, MEALS, MEAL_NAME, addDays, dormOf, entryEnd, isWeekend, kstMinute, kstToday, shortDate, type Dorm, type Meal, type Ymd } from "@/lib/menu";
+import { DORMS, MEALS, MEAL_NAME, addDays, dormOf, entryEnd, isWeekend, kstMinute, kstToday, ruleKind, shortDate, type Dorm, type Meal, type Ymd } from "@/lib/menu";
 import { useMobile } from "../app";
 import { haptic } from "../motion";
 import { bridge, useNativeState } from "../native";
@@ -12,6 +12,7 @@ import { Ico, Icon, Mascot, st } from "../kit";
 import { AppSheet, DORM_ICON } from "../sheets";
 import { WebPushCard } from "../WebPushCard";
 import { FavAlarmCard } from "../FavAlarmCard";
+import { RateAlarmCard } from "../RateAlarmCard";
 
 const REPEAT_NAME: Record<Repeat, string> = { all: "매일", weekday: "평일", weekend: "주말" };
 const DAY_NAME = ["오늘", "내일"] as const;
@@ -50,7 +51,7 @@ export const ruleText = (a: RuleKey) =>
 /** 마감 알림이 울리는 시각 안내: "평일 18:10(마감 18:40) · 주말 17:50(마감 18:20)" */
 export function closeTimesText(a: Pick<Alarm, "meal" | "repeat" | "before">): string {
   const days = a.repeat === "all" ? (["weekday", "weekend"] as const) : [a.repeat];
-  return days.map((d) => `${REPEAT_NAME[d]} ${closeAlarmTime(d, a.meal, a.before ?? 0)}(마감 ${entryEnd(d, a.meal)})`).join(" · ");
+  return days.map((d) => `${REPEAT_NAME[d]} ${closeAlarmTime(d, a.meal, a.before ?? 0)}(마감 ${entryEnd(ruleKind(d), a.meal)})`).join(" · ");
 }
 
 /** 마감 몇 분 전: 고르기 + 직접 입력. 입력 중 빈 값도 허용하고, 저장할 때 5~180분으로 맞춘다. */
@@ -265,6 +266,7 @@ export function AlarmView() {
       </div>
       <StatusCard />
       <FavAlarmCard s={s} update={update} toast={toast} variant="mobile" />
+      <RateAlarmCard s={s} update={update} toast={toast} variant="mobile" />
       {upcoming && (
         <div className="prof st" style={st(1)}>
           <div className="row">

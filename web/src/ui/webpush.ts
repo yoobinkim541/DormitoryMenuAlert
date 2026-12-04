@@ -51,6 +51,16 @@ function supported(): boolean {
   return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
+/** 홈 화면에 추가하면 알림을 받을 수 있는 아이폰(iOS 16.4+, 아직 Safari 탭에서 보는 중) */
+export const iosNeedsInstall = () => typeof window !== "undefined" && !bridge() && isIos() && !standalone() && (iosVersion() ?? 99) >= 16.4;
+
+/** 아이폰의 앱 안 브라우저(에브리타임·카카오톡 등). WKWebView 는 UA 에 Safari/ 가 없다. */
+export const iosInAppBrowser = () => isIos() && (!/ Safari\//.test(navigator.userAgent) || /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|DaumApps|everytime/i.test(navigator.userAgent));
+
+/** 지금 바로 알림 권한을 물을 수 있나. 사용자 동작 안에서 await 없이 묻도록 동기로 본다. */
+export const pushAskable = () =>
+  typeof window !== "undefined" && !bridge() && supported() && !(isIos() && !standalone()) && Notification.permission !== "denied";
+
 async function hub(path: string, init?: RequestInit): Promise<Response> {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), HUB_MS);

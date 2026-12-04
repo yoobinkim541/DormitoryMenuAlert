@@ -6,9 +6,11 @@ import { DORMS, MEAL_NAME } from "@/lib/menu";
 import { useMobile } from "../app";
 import { haptic, prefersReducedMotion, Swap } from "../motion";
 import { bridge } from "../native";
-import { AL, type AppState } from "../store";
+import { AL, deliveredAlarms, type AppState } from "../store";
 import { Ico, Icon, Mascot, st } from "../kit";
+import { IosGuide } from "../IosGuide";
 import { DORM_ICON } from "../sheets";
+import { iosNeedsInstall, pushAskable, pushError, subscribePush } from "../webpush";
 import { PRESETS, newId } from "./AlarmView";
 
 const PCT = [33, 66, 100];
@@ -40,6 +42,7 @@ export function OnboardingView() {
     toast("위에서 먼저 골라 주세요");
   };
   const dorm = DORMS.find((d) => d.id === ob.dorm) ?? DORMS[0];
+  const wantsAlarm = ob.preset || !!S?.alarms.some((a) => a.on);
   const finish = (e: MouseEvent) => {
     const base: AppState = S ? structuredClone(S) : { dorm: dorm.id, allergy: [], rates: {}, alarms: [] };
     const next: AppState = { ...base, dorm: dorm.id, allergy: [...ob.al].sort((a, b) => a - b) };
@@ -47,16 +50,36 @@ export function OnboardingView() {
     replaceState(next);
     setDormSel(null);
     confetti(e.clientX, e.clientY);
-    // 앱 안이면 알림 권한을 이때 묻는다(규칙을 켠 경우만).
-    if (next.alarms.some((a) => a.on) && bridge()?.permission() === "ask") bridge()?.requestPermission();
+    // 규칙을 켰으면 알림 권한을 이 누름 안에서 바로 묻는다: 앱은 앱 권한, 웹은 이 브라우저 웹 푸시 구독.
+    if (next.alarms.some((a) => a.on)) {
+      const b = bridge();
+      if (b) {
+        if (b.permission() === "ask") b.requestPermission();
+      } else if (pushAskable()) {
+        subscribePush(deliveredAlarms(next)).then(
+          () => toast("이 브라우저로 알림을 받을게요"),
+          (err: unknown) => toast(pushError(err)),
+        );
+      }
+    }
     window.setTimeout(() => go("home"), 350);
   };
 
   if (step >= 3) {
+    // 알림을 고른 웹 사용자에게 시작 버튼을 누르면 무엇이 일어나는지 미리 알린다.
+    const ios = wantsAlarm && iosNeedsInstall();
+    const note =
+      !wantsAlarm || bridge() || ios
+        ? null
+        : pushAskable()
+          ? "시작하기를 누르면 알림 허용을 물어요. 허용해야 정한 시각에 메뉴가 와요."
+          : typeof Notification !== "undefined" && Notification.permission === "denied"
+            ? "이 브라우저는 알림이 차단돼 있어요. 주소창의 자물쇠에서 허용하면 받을 수 있어요."
+            : "이 브라우저는 알림을 받을 수 없어요. Android 앱에서는 받을 수 있어요.";
     return (
       <div className="ob">
         <Swap k={step}>
-          <div className="done">
+          <div className={`done${ios ? " sm" : ""}`}>
             <div className="ill">
               <Mascot />
             </div>
@@ -64,8 +87,10 @@ export function OnboardingView() {
             <p className="d">
               {dorm.label} 식단으로 볼게요
               <br />
-              오늘 메뉴부터 보여 드려요
+              {ios ? "아이폰은 홈 화면에 추가하면 알림이 와요" : "오늘 메뉴부터 보여 드려요"}
             </p>
+            {note && <p className="d obn">{note}</p>}
+            {ios && <IosGuide toast={toast} />}
           </div>
         </Swap>
         <div className="obb">

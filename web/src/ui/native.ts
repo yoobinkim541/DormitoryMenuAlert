@@ -34,6 +34,8 @@ interface Bridge {
   startUpdate?(): void;
   /** 즐겨찾기 알림(kind "fav" 규칙)을 이해하면 있다. 1.2.0 부터. */
   favAlarms?(): boolean;
+  /** 별점 알림(kind "rate" 규칙)을 이해하면 있다. 1.2.7 부터. */
+  rateAlarms?(): boolean;
   /** "light" | "dark": 상태 표시줄·내비게이션 바 색을 웹 테마에 맞춘다. 1.2.3 부터. */
   setTheme?(mode: string): void;
 }
@@ -48,17 +50,25 @@ export const NATIVE_EVENT = "ssaltech-native";
 
 export const bridge = (): Bridge | undefined => (typeof window === "undefined" ? undefined : window.SsalTechNative);
 
-/** 알림 규칙을 앱에 넘긴다. 즐겨찾기 규칙은 이해하는 앱에만 넘긴다(예전 앱은 점심 메뉴 알림으로 울린다). */
+/** 알림 규칙을 앱에 넘긴다. 즐겨찾기·별점 규칙은 이해하는 앱에만 넘긴다(예전 앱은 보통 메뉴 알림으로 울린다). */
 export function pushAlarms(alarms: readonly Alarm[]) {
   const b = bridge();
   if (!b) return;
-  b.setAlarms(JSON.stringify(typeof b.favAlarms === "function" ? alarms : alarms.filter((a) => a.kind !== "fav")));
+  const fav = typeof b.favAlarms === "function";
+  const rate = typeof b.rateAlarms === "function";
+  b.setAlarms(JSON.stringify(alarms.filter((a) => (a.kind !== "fav" || fav) && (a.kind !== "rate" || rate))));
 }
 
 /** 이 앱(또는 웹 푸시)이 즐겨찾기 알림을 보낼 수 있는지. 예전 Android 앱이면 false. */
 export const favAlarmsSupported = () => {
   const b = bridge();
   return !b || typeof b.favAlarms === "function";
+};
+
+/** 이 앱(또는 웹 푸시)이 별점 알림을 보낼 수 있는지. 1.2.7 이전 Android 앱이면 false. */
+export const rateAlarmsSupported = () => {
+  const b = bridge();
+  return !b || typeof b.rateAlarms === "function";
 };
 
 export interface Pushed {

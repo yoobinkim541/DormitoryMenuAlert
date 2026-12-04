@@ -31,6 +31,7 @@ import { hideSsrHome } from "./ssr";
 import { reportAlarms, syncPushAlarms } from "./webpush";
 import { deliveredAlarms, loadState, saveState, type Alarm, type AppState } from "./store";
 import { Svg } from "./kit";
+import { RateSheet } from "./sheets";
 import { useTheme } from "./theme";
 import { HomeView } from "./views/HomeView";
 import { MenuView } from "./views/MenuView";
@@ -109,6 +110,8 @@ interface Boot {
   dormSel: Dorm | null;
   /** 알림을 눌러 들어온 메뉴: 식단 탭에서 그 카드로 스크롤 */
   meal: Meal | null;
+  /** 별점 알림을 눌러 들어옴(&rate=1): 그 밥 별점 창을 띄운다 */
+  rate: boolean;
 }
 
 /** 저장소와 주소에서 첫 상태를 정한다. 클라이언트 전용(page.tsx가 ssr:false로 띄운다). */
@@ -123,10 +126,10 @@ function boot(): Boot {
   const dormSel = isDorm(dorm) ? dorm : null;
   const m = isMeal(meal) ? meal : null;
   // 처음 온 사람도 공유·알림 링크(?date=&meal=)면 그 메뉴부터 보여 준다. 기록은 남기지 않아 다음에 그냥 오면 첫 화면이 뜬다.
-  if (!s && !(isYmd(date) && m)) return { s, screen: "onb", sel, dormSel, meal: null };
+  if (!s && !(isYmd(date) && m)) return { s, screen: "onb", sel, dormSel, meal: null, rate: false };
   // 알림·공유 링크(?date=&meal=)는 식단표에서 그 메뉴를 연다.
   const screen: Screen = tab && isTab(tab as Screen) ? (tab as Tab) : isYmd(date) ? "menu" : "home";
-  return { s, screen, sel, dormSel, meal: m };
+  return { s, screen, sel, dormSel, meal: m, rate: !!s && !!m && isYmd(date) && q.get("rate") === "1" };
 }
 
 interface Entry {
@@ -439,6 +442,14 @@ export function MobileApp() {
       window.removeEventListener("keydown", onKey);
     };
   }, [sheetOn, closeSheet]);
+
+  // 별점 알림에서 들어오면 그 밥 별점 창을 한 번 띄운다.
+  const rateShown = useRef(false);
+  useEffect(() => {
+    if (rateShown.current || !init.rate || !init.meal || !init.s) return;
+    rateShown.current = true;
+    sheet(<RateSheet dorm={init.dormSel ?? init.s.dorm} date={init.sel} meal={init.meal} />);
+  }, [init, sheet]);
 
   // 시트를 아래로 끌어 닫기 (손잡이, 또는 맨 위까지 올린 내용에서)
   const drag = useRef<{ y0: number; t0: number; dy: number; id: number } | null>(null);

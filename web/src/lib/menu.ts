@@ -62,35 +62,66 @@ export const monthNum = (d: Ymd) => Number(d.slice(5, 7));
 /** 11/26(목) */
 export const shortDate = (d: Ymd) => `${monthNum(d)}/${dayNum(d)}(${WD[weekday(d)]})`;
 
-// ---------- 식당 이용시간 (사이트의 식당이용시간 표, 학기 기준) ----------
+// ---------- 식당 이용시간 (생활관 홈페이지 식당이용안내의 식당이용시간 표) ----------
+// 시간표는 셋이다: 학기 평일, 방학 평일, 주말·공휴일(학기·방학 같음). 시험 기간 시간표는 따로 없다.
 
-/** 퇴장 시각(분). 이 시각이 지나면 다음 밥으로 넘어간다. */
-const END_WEEKDAY: Record<Meal, number> = { breakfast: 9 * 60, lunch: 14 * 60, dinner: 18 * 60 + 50 };
-const END_WEEKEND: Record<Meal, number> = { breakfast: 9 * 60, lunch: 13 * 60 + 30, dinner: 18 * 60 + 30 };
+export type DayKind = "weekday" | "vacation" | "weekend";
+
+/** 방학: 생활관 연간일정의 하계·동계 운영기간과 그 앞뒤 미운영 기간(학기 종강 다음 날 ~ 다음 학기 개강 전날). 학기마다 늘린다. */
+const VACATIONS: readonly (readonly [Ymd, Ymd])[] = [
+  ["2026-06-23", "2026-08-31"],
+  ["2026-12-22", "2027-03-01"],
+];
+/** 평일 공휴일(대체공휴일 포함). 주말 시간표를 쓴다. 해마다 늘린다. */
+const HOLIDAYS: Partial<Record<Ymd, true>> = {
+  "2026-12-25": true,
+  "2027-01-01": true, "2027-02-08": true, "2027-02-09": true, "2027-03-01": true, "2027-05-05": true, "2027-05-13": true,
+  "2027-08-16": true, "2027-09-14": true, "2027-09-15": true, "2027-09-16": true, "2027-10-04": true, "2027-10-11": true, "2027-12-27": true,
+};
+export const isVacation = (d: Ymd) => VACATIONS.some(([a, b]) => d >= a && d <= b);
+/** 그날 쓰는 시간표 */
+export const dayKind = (d: Ymd): DayKind => (isWeekend(d) || HOLIDAYS[d] ? "weekend" : isVacation(d) ? "vacation" : "weekday");
+/** 평일·주말로만 나뉘는 알림 규칙의 시간표: 평일은 오늘이 방학이면 방학 평일. */
+export const ruleKind = (day: "weekday" | "weekend", today = kstToday()): DayKind => (day === "weekend" ? "weekend" : isVacation(today) ? "vacation" : "weekday");
 
 /** 입장 시간 */
-export const HOURS: Record<"weekday" | "weekend", Record<Meal, string>> = {
+export const HOURS: Record<DayKind, Record<Meal, string>> = {
   weekday: { breakfast: "07:30~08:50", lunch: "11:30~13:30", dinner: "17:30~18:40" },
+  vacation: { breakfast: "08:00~08:50", lunch: "12:00~13:20", dinner: "17:30~18:20" },
   weekend: { breakfast: "08:00~08:50", lunch: "12:30~13:20", dinner: "17:30~18:20" },
 };
-export const hoursOf = (d: Ymd, m: Meal) => HOURS[isWeekend(d) ? "weekend" : "weekday"][m];
+/** 퇴장 시각(분). 이 시각이 지나면 다음 밥으로 넘어간다. */
+const END: Record<DayKind, Record<Meal, number>> = {
+  weekday: { breakfast: 9 * 60, lunch: 14 * 60, dinner: 18 * 60 + 50 },
+  vacation: { breakfast: 9 * 60, lunch: 13 * 60 + 30, dinner: 18 * 60 + 30 },
+  weekend: { breakfast: 9 * 60, lunch: 13 * 60 + 30, dinner: 18 * 60 + 30 },
+};
+export const hoursOf = (d: Ymd, m: Meal) => HOURS[dayKind(d)][m];
 /** 입장 마감 시각 HH:MM */
-export const entryEnd = (day: "weekday" | "weekend", m: Meal) => HOURS[day][m].slice(6);
+export const entryEnd = (kind: DayKind, m: Meal) => HOURS[kind][m].slice(6);
 /** "HH:MM" → 자정부터 분 */
 export const minOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+/** 퇴장 시각 HH:MM (밥 먹고 별점 알림을 보내는 때) */
+export const exitTime = (kind: DayKind, m: Meal) => {
+  const v = END[kind][m];
+  return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
+};
 
 /** 그 밥이 끝나는 순간(epoch ms): 퇴장 시각, entry 면 입장 마감 시각. */
 export function mealEndsAt(d: Ymd, m: Meal, entry = false): number {
-  const day = isWeekend(d) ? "weekend" : "weekday";
-  const min = entry ? minOf(entryEnd(day, m)) : (day === "weekend" ? END_WEEKEND : END_WEEKDAY)[m];
+  const kind = dayKind(d);
+  const min = entry ? minOf(entryEnd(kind, m)) : END[kind][m];
   return toMs(d) - KST_MS + min * 60_000;
 }
+
+/** 그날이 끝나는 순간(KST 자정, epoch ms) */
+export const dayEndsAt = (d: Ymd) => toMs(d) - KST_MS + DAY_MS;
 
 /** 아직 끝나지 않은 가장 가까운 밥 */
 export function nextMeal(now = Date.now()): { date: Ymd; meal: Meal } {
   const today = kstToday(now);
   const minute = kstMinute(now);
-  const end = isWeekend(today) ? END_WEEKEND : END_WEEKDAY;
+  const end = END[dayKind(today)];
   for (const m of MEALS) if (minute < end[m]) return { date: today, meal: m };
   return { date: addDays(today, 1), meal: "breakfast" };
 }
@@ -104,6 +135,10 @@ export function menuItems(text: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
+
+const RICE = /(잡곡밥|쌀밥|흑미밥|백미밥|추가밥)$/;
+/** 별점 매길 항목: 밥·선택식을 뺀 앞쪽 여섯 개 */
+export const rateDishes = (text: string) => menuItems(text).filter((s) => !s.startsWith("선택식") && !RICE.test(s)).slice(0, 6);
 
 const SIDE = /(잡곡밥|쌀밥|흑미밥|백미밥|추가밥|국|장국|탕|스프|수프)$/;
 

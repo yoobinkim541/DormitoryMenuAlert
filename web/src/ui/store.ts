@@ -3,7 +3,7 @@
 // 이 기기에만 저장하는 앱 상태(식당·알레르기·별점·알림 규칙)와 식단 불러오기.
 // 서버로 보내는 것은 식단 요청(식당·주)뿐이다.
 import { useEffect, useSyncExternalStore } from "react";
-import { addDays, entryEnd, isWeekend, kstToday, menuItems, minOf, mondayOf, type Dorm, type Meal, type WeekMenu, type Ymd } from "@/lib/menu";
+import { addDays, entryEnd, exitTime, isWeekend, kstToday, menuItems, minOf, mondayOf, ruleKind, type DayKind, type Dorm, type Meal, type WeekMenu, type Ymd } from "@/lib/menu";
 
 // ---------- 알레르기 (식품 알레르기 표시 기준 1~19번) ----------
 
@@ -84,8 +84,11 @@ export interface Alarm {
   dorm: Dorm;
   repeat: Repeat;
   on: boolean;
-  /** "fav"이면 즐겨찾기 알림: meal 대신 그날 세 끼에서 favs 메뉴를 찾아, 있을 때만 울린다. deliveredAlarms가 만든다. */
-  kind?: "fav";
+  /**
+   * "fav"이면 즐겨찾기 알림: meal 대신 그날 세 끼에서 favs 메뉴를 찾아, 있을 때만 울린다.
+   * "rate"이면 별점 알림: 그날 meal 퇴장 시각에 "어땠어요?"를 보내고 누르면 별점 창이 열린다. 둘 다 deliveredAlarms가 만든다.
+   */
+  kind?: "fav" | "rate";
   favs?: string[];
   /**
    * 있으면 마감 알림: 그날 meal 입장 마감 before분 전에 울린다(offset은 0). 평일·주말 마감 시각이 달라
@@ -104,6 +107,14 @@ export interface FavAlarm {
 
 export const FAV_ALARM_DEFAULT: FavAlarm = { on: false, offset: 1, time: "21:00" };
 
+/** 밥 먹은 뒤 별점 알림 설정: 고른 끼니마다 퇴장 시각에 알린다. */
+export interface RateAlarm {
+  on: boolean;
+  meals: Meal[];
+}
+
+export const RATE_ALARM_DEFAULT: RateAlarm = { on: false, meals: ["dinner"] };
+
 export interface AppState {
   dorm: Dorm;
   allergy: number[];
@@ -113,6 +124,7 @@ export interface AppState {
   /** 즐겨찾기한 메뉴 이름. 없던 시절 상태는 loadState가 별점 4점 이상으로 채운다. */
   favs?: string[];
   favAlarm?: FavAlarm;
+  rateAlarm?: RateAlarm;
   /** 화면 테마. 없으면 기기 설정을 따른다. layout.tsx 의 THEME_SCRIPT 가 첫 화면 전에 이 값을 읽는다. */
   theme?: "light" | "dark";
 }
@@ -170,14 +182,17 @@ const hhmm = (min: number) => {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 
-/** 마감 알림이 평일·주말에 울리는 시각 */
-export const closeAlarmTime = (day: "weekday" | "weekend", meal: Meal, before: number) => hhmm(minOf(entryEnd(day, meal)) - before);
+/** 마감 알림이 그 시간표에서 울리는 시각 */
+const closeAt = (kind: DayKind, meal: Meal, before: number) => hhmm(minOf(entryEnd(kind, meal)) - before);
 
-/** 이 규칙이 d날에 울리는 시각 */
+/** 마감 알림이 평일·주말에 울리는 시각. 평일은 오늘이 방학이면 방학 평일 시간표. */
+export const closeAlarmTime = (day: "weekday" | "weekend", meal: Meal, before: number) => closeAt(ruleKind(day), meal, before);
+
+/** 이 규칙이 d날에 울리는 시각. 규칙은 평일·주말로만 나뉘므로 평일 공휴일도 평일 시각이다. */
 export const alarmTimeOn = (a: Pick<Alarm, "time" | "meal" | "before">, d: Ymd) =>
-  a.before ? closeAlarmTime(isWeekend(d) ? "weekend" : "weekday", a.meal, a.before) : a.time;
+  a.before ? closeAt(ruleKind(isWeekend(d) ? "weekend" : "weekday", d), a.meal, a.before) : a.time;
 
-/** 기기·허브에 넘길 알림 목록: 내가 만든 규칙(마감 알림은 평일·주말로 나눔) + 즐겨찾기 알림(켜져 있고 즐겨찾기가 있을 때). */
+/** 기기·허브에 넘길 알림 목록: 내가 만든 규칙(마감 알림은 평일·주말로 나눔) + 즐겨찾기 알림(켜져 있고 즐겨찾기가 있을 때) + 별점 알림. */
 export function deliveredAlarms(s: AppState): Alarm[] {
   const out = s.alarms.flatMap((a): Alarm[] => {
     if (!a.before) return [a];
@@ -185,6 +200,11 @@ export function deliveredAlarms(s: AppState): Alarm[] {
     const days = a.repeat === "all" ? (["weekday", "weekend"] as const) : [a.repeat];
     return days.map((day) => ({ ...a, id: `${a.id}-${day === "weekday" ? "wd" : "we"}`, offset: 0, repeat: day, time: closeAlarmTime(day, a.meal, before) }));
   });
+  const r = s.rateAlarm;
+  if (r?.on)
+    for (const meal of r.meals)
+      for (const day of ["weekday", "weekend"] as const)
+        out.push({ id: `rate-${meal}-${day === "weekday" ? "wd" : "we"}`, kind: "rate", offset: 0, meal, time: exitTime(ruleKind(day), meal), dorm: s.dorm, repeat: day, on: true });
   const f = s.favAlarm;
   const favs = (s.favs ?? []).slice(0, FAV_MAX);
   if (!f?.on || !favs.length) return out;

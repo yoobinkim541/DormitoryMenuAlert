@@ -2,6 +2,7 @@
 
 // 이 브라우저 알림 카드. Android 앱 안에서는 그리지 않는다(앱 알림이 이미 있다).
 import { useSyncExternalStore } from "react";
+import { IosGuide } from "./IosGuide";
 import { Ico } from "./kit";
 import { APK_URL, NATIVE_EVENT, bridge } from "./native";
 import type { Alarm } from "./store";
@@ -53,7 +54,8 @@ export function WebPushCard({
   const test = () => void run(testPush, "테스트 알림을 보냈어요.", toast);
   const unsubscribe = () => void run(unsubscribePush, "알림 구독을 끊었어요.", toast);
   const canSubscribe = phase === "default" || phase === "granted";
-  const apk = variant === "mobile" && onApk ? (
+  // 아이폰에는 APK 가 쓸모없다.
+  const apk = phase === "ios-install" || phase === "ios-old" ? null : variant === "mobile" && onApk ? (
     <button type="button" className="pbtn press" onClick={onApk}>Android 앱으로 받기</button>
   ) : variant === "desktop" ? (
     <a className="ghost sm" href={APK_URL} download>Android 앱으로 받기</a>
@@ -94,7 +96,14 @@ export function WebPushCard({
   return (
     <div className="card">
       <h3>이 브라우저로 알림 받기</h3>
-      <p className="sub">{COPY[phase]}</p>
+      {phase === "ios-install" ? (
+        <>
+          <p className="sub">아이폰은 홈 화면에 추가한 뒤에 알림을 받을 수 있어요.</p>
+          <IosGuide toast={toast} />
+        </>
+      ) : (
+        <p className="sub">{COPY[phase]}</p>
+      )}
       <div className="push-acts">{actions}</div>
     </div>
   );

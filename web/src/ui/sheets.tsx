@@ -9,19 +9,22 @@ import {
   SITE_URL,
   addDays,
   dormOf,
+  isVacation,
   kstToday,
   mainDish,
   mondayOf,
+  rateDishes,
   shortDate,
   type Dorm,
+  type Meal,
   type Ymd,
 } from "@/lib/menu";
 import { useMobile } from "./app";
 import type { IconName } from "./icons";
 import { haptic } from "./motion";
 import { APK_URL, bridge, nativeInbox } from "./native";
-import { AL, dishes, favorites, hits, useWeeks, type AppState } from "./store";
-import { Ico, Icon, Mascot, st, useBannerGo, type Banner } from "./kit";
+import { AL, dishes, favorites, hits, useDay, useWeeks, type AppState } from "./store";
+import { Ico, Icon, Mascot, RateBlock, st, useBannerGo, type Banner } from "./kit";
 
 export const REPO_URL = "https://github.com/JustForLabor/DormitoryMenuAlert";
 const KST_TIME = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -251,8 +254,28 @@ export function HoursSheet() {
         </div>
       ))}
       <p className="sub" style={{ marginTop: 10 }}>
-        앱의 &quot;지금·다음 밥&quot;은 학기 퇴장 시각을 기준으로 넘어가요.
+        {isVacation(kstToday()) ? "지금은 방학 시간표예요. " : ""}앱의 &quot;지금·다음 밥&quot;과 마감 알림은 학기·방학, 공휴일에 맞춰 넘어가요.
       </p>
+    </>
+  );
+}
+
+// ---------- 별점 (밥 먹고 별점 알림을 눌렀을 때) ----------
+
+export function RateSheet({ dorm, date, meal }: { dorm: Dorm; date: Ymd; meal: Meal }) {
+  const { week, error, day } = useDay(dorm, date);
+  const items = day?.registered ? rateDishes(day.meals[meal]).map((n) => [n, meal] as const) : [];
+  return (
+    <>
+      <h3>
+        {shortDate(date)} {MEAL_NAME[meal]} 어땠어요?
+      </h3>
+      <p className="sd">{dormOf(dorm).label} · 별점은 이 기기에 남고 메뉴 통계에는 익명으로 모아요</p>
+      {items.length ? (
+        <RateBlock date={date} items={items} title="메뉴마다 별을 눌러 주세요" />
+      ) : (
+        <p className="sub">{week ? "이때는 밥이 안 나왔어요." : error ? `식단을 못 불러왔어요 · ${error}` : "불러오는 중이에요…"}</p>
+      )}
     </>
   );
 }

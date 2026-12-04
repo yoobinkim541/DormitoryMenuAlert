@@ -174,7 +174,8 @@ export function MyPage() {
                 <tr>
                   <th />
                   <th>평일</th>
-                  <th>주말</th>
+                  <th>방학 평일</th>
+                  <th>주말·공휴일</th>
                 </tr>
               </thead>
               <tbody>
@@ -182,6 +183,7 @@ export function MyPage() {
                   <tr key={m}>
                     <th>{MEAL_NAME[m]}</th>
                     <td>{HOURS.weekday[m]}</td>
+                    <td>{HOURS.vacation[m]}</td>
                     <td>{HOURS.weekend[m]}</td>
                   </tr>
                 ))}
